@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Sales Tracker</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--panel2:#f4f7fa;--ink:#14202b;--mute:#5f6f80;--line:#d3dbe4;--accent:#0f766e;--on-accent:#fff;--tot:#0f766e;--ok:#1b7a3d;--bad:#b3261e;--badbg:#fdecea;--okbg:#e6f4ea;--blue:#1d4f91;--blueBg:#e3edfa;--amber:#8a5a00;--amberBg:#fdf1d6;--mono:ui-monospace,"JetBrains Mono","Cascadia Mono",Consolas,Menlo,monospace}
+:root[data-theme=dark]{--bg:#0e1522;--panel:#131c2c;--panel2:#18243a;--ink:#e8eef5;--mute:#8093a8;--line:#24344d;--accent:#2dd4bf;--on-accent:#04231f;--tot:#2dd4bf;--ok:#5fd08a;--bad:#ff8a80;--badbg:#3a1d1f;--okbg:#153426;--blue:#7db3ff;--blueBg:#1c2f50;--amber:#f0c25a;--amberBg:#3a2f12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:1.5rem;margin:0;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0 0 12px}
+h3{font-size:.9rem;margin:16px 0 8px}
+.sub,.meta{color:var(--mute);font-size:.85rem}
+.meta{font-family:var(--mono)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:.8rem;color:var(--mute);margin-bottom:3px}
+input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit;font-family:var(--mono)}
+input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[readonly]{font-weight:700;background:transparent;border-style:dashed}
+.pay{transition:background .15s,border-color .15s}
+.unbal .pay{border-color:var(--bad);background:var(--badbg)}
+.bal .pay{border-color:var(--ok)}
+.status{margin-top:12px;padding:9px 12px;border-radius:6px;font-weight:600;font-size:.9rem}
+.bal .status{background:var(--okbg);color:var(--ok)}
+.unbal .status{background:var(--badbg);color:var(--bad)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+button{padding:9px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button.big{padding:12px 20px;font-size:1rem;letter-spacing:.02em}
+button.danger{color:var(--bad)}
+button.sm{padding:3px 9px;font-size:.8rem}
+.range{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px}
+.range div{min-width:150px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.9rem}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{font-size:.72rem;color:var(--mute);font-weight:500;letter-spacing:.06em;background:var(--panel2)}
+.n{text-align:right}
+td.tot{color:var(--tot);font-weight:700}
+tfoot td{font-weight:700;border-top:2px solid var(--accent);border-bottom:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 14px}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel2)}
+.card b{display:block;font-size:1.2rem;font-family:var(--mono)}
+.card span{font-size:.8rem;color:var(--mute)}
+.card.debt b{color:var(--bad)}.card.key{border-color:var(--accent)}
+.inv{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;background:var(--panel)}
+.ihead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cl{font-size:1.15rem;font-weight:700}
+.right{text-align:right}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:.8rem;font-weight:700;font-family:var(--mono)}
+.pill.unpaid{background:var(--blueBg);color:var(--blue)}
+.pill.paid{background:var(--okbg);color:var(--ok)}
+.pill.partial{background:var(--amberBg);color:var(--amber)}
+.ifoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;font-size:.82rem;font-family:var(--mono)}
+.chip{padding:2px 9px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)}
+.chip.d{color:var(--bad)}
+.grand{font-family:var(--mono);font-weight:700;color:var(--tot)}
+.empty{color:var(--mute);padding:12px 0}
+#msg,#bmsg{min-height:1.3em;font-size:.88rem;margin-top:8px;color:var(--mute)}
+#msg.err,#bmsg.err{color:var(--bad);font-weight:600}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit}
+.hbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;gap:11px;align-items:center;padding:0 6px}
+.brand b{display:block;line-height:1.2}
+.logo{width:38px;height:38px;flex:none;border-radius:9px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:800;font-family:var(--mono)}
+nav{display:flex;flex-direction:column;gap:4px}
+nav a{display:flex;gap:11px;align-items:center;padding:10px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600}
+nav a:hover{background:var(--panel2);color:var(--ink)}
+nav a.on{background:var(--panel2);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sidefoot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.main{padding:26px 32px 70px;max-width:1120px;width:100%}
+header.top{display:block;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+header.top h1{font-size:1.45rem}
+.filterbar{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:18px}
+.filterbar div{min-width:150px}
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+section.danger-zone{border-color:var(--bad)}
+@media(max-width:820px){
+ .app{grid-template-columns:1fr}
+ .side{position:sticky;top:0;z-index:5;height:auto;padding:10px 12px;gap:8px;border-right:0;border-bottom:1px solid var(--line)}
+ .brand .sub{display:none}
+ nav{flex-direction:row;overflow-x:auto}
+ nav a{padding:8px 10px;white-space:nowrap;font-size:.88rem}
+ nav a.on{box-shadow:inset 0 -3px 0 var(--accent)}
+ .sidefoot{flex-direction:row;margin-top:0}
+ .main{padding:16px 12px 60px}
+}
+.pill.overdue{background:var(--badbg);color:var(--bad)}
+.badge{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:.72rem;padding:1px 8px;font-family:var(--mono)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.fbtn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.meter{height:10px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:6px 0 14px}
+.meter i{display:block;height:100%;background:var(--accent)}
+.warnbox{border:1px solid var(--bad);background:var(--badbg);color:var(--bad);border-radius:8px;padding:12px 16px;margin-bottom:16px;font-weight:600}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:20px;width:min(460px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+#payErr{color:var(--bad);font-weight:600;min-height:1.3em;margin-top:8px;font-size:.88rem}
+#toast{position:fixed;right:18px;bottom:18px;z-index:20;background:var(--accent);color:var(--on-accent);padding:11px 16px;border-radius:8px;font-weight:600;max-width:min(380px,90vw);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+details summary{cursor:pointer;color:var(--mute);font-size:.85rem}
+.printhead{display:none}
+.listsum{font-family:var(--mono);font-size:.85rem;color:var(--mute);margin-bottom:12px}
+.sigs{display:none}
+@media print{
+ .side,.filterbar,.bar,.listhead .bar,.filters,#toast,button,select,dialog,#cSearch,label[for=cSearch]{display:none!important}
+ .app{display:block}.main{padding:0;max-width:none}
+ body{background:#fff;color:#000}
+ .printhead{display:block;margin-bottom:12px;border-bottom:2px solid #000;padding-bottom:8px}
+ section,.inv,.scroll{border-color:#999;background:#fff;break-inside:avoid}
+ td.tot,.grand{color:#000}
+ .listhead,.searchrow,header.top{display:none!important}
+ .sigs{display:flex!important;justify-content:space-between;gap:40px;margin-top:34px}
+ .sigs span{flex:1;border-top:1px solid #000;padding-top:4px;font-size:.8rem;text-align:center}
+ body.pone .inv:not(.pt),body.pone .listsum{display:none!important}
+ #phTitle{font-weight:700;margin-top:6px;font-size:1.1rem}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="logo">ST</div><div><b id="brandName"></b><span class="sub">Daily Sales Tracker</span></div></div>
+  <nav id="nav" aria-label="Main">
+    <a href="#/dashboard" data-route="dashboard"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg><span>Dashboard</span></a>
+    <a href="#/new" data-route="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New invoice</span></a>
+    <a href="#/invoices" data-route="invoices"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6"/></svg><span>Invoices</span></a>
+    <a href="#/credit" data-route="credit"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 010 6M18 14c2 .8 3 2.7 3 6"/></svg><span>Credit book</span></a>
+    <a href="#/overdue" data-route="overdue"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span>Overdue</span><em class="badge" id="odBadge" hidden>0</em></a>
+    <a href="#/reports" data-route="reports"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Reports</span></a>
+    <a href="#/settings" data-route="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a>
+  </nav>
+  <div class="sidefoot">
+    <select id="lang" aria-label="Language / Ururimi"><option value="en">English</option><option value="rw">Kinyarwanda</option></select>
+    <button id="themeBtn" type="button">Switch theme</button>
+  </div>
+</aside>
+
+<main class="main">
+<div class="printhead"><b id="phName"></b><div id="phLine"></div><div id="phTitle"></div><div id="phDate"></div></div>
+<header class="top"><h1 id="pageTitle"></h1><div class="sub" id="pageSub"></div></header>
+
+<div class="filterbar" id="filterbar" hidden>
+  <div><label for="from">From</label><input id="from" type="date"></div>
+  <div><label for="to">To</label><input id="to" type="date"></div>
+  <button id="todayBtn" type="button">Today</button>
+  <button id="allBtn" type="button">All dates</button>
+</div>
+
+<div class="view" id="view-dashboard">
+  <div id="dashCards"></div>
+  <section><h2>Due soon (next 7 days)</h2><div id="dashDue"></div></section>
+  <section><h2>Recent invoices</h2><div id="dashRecent"></div></section>
+</div>
+
+<div class="view" id="view-new" hidden>
+<section id="entry">
+  <h2 id="formTitle">New invoice</h2>
+  <div class="grid">
+    <div><label for="number">Invoice number</label><input id="number" readonly></div>
+    <div><label for="date">Date</label><input id="date" type="date"></div>
+    <div><label for="client">Client name</label><input id="client" autocomplete="off" list="clientList"></div>
+    <div><label for="phone">Phone number (for WhatsApp reminders)</label><input id="phone" type="tel" autocomplete="off"></div>
+    <div><label for="due">Due date (needed when there is debt)</label><input id="due" type="date"></div>
+    <div><label for="ebm">EBM receipt number</label><input id="ebm" autocomplete="off"></div>
+  </div>
+
+  <h3>Items on this invoice</h3>
+  <div class="grid" id="lineRow">
+    <div><label for="item">Item</label><input id="item" autocomplete="off" list="itemList"></div>
+    <div><label for="qty">Quantity</label><input id="qty" type="number" min="1" step="1" inputmode="numeric"></div>
+    <div><label for="price">Unit price</label><input id="price" type="number" min="0" step="1" inputmode="numeric"></div>
+    <div><label for="lineTotal">Line total</label><input id="lineTotal" readonly value="0"></div>
+    <div><button id="addBtn" class="primary" type="button">Add item</button></div>
+  </div>
+  <datalist id="itemList"></datalist><datalist id="clientList"></datalist><datalist id="payerList"></datalist>
+  <div id="draftBox" style="margin-top:12px"></div>
+
+  <h3>Payment for the whole invoice</h3>
+  <div id="payBox" class="bal">
+    <div class="grid">
+      <div><label for="cash">Cash</label><input class="pay" id="cash" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
+      <div><label for="momo">MoMo</label><input class="pay" id="momo" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
+      <div><label for="bank">Bank</label><input class="pay" id="bank" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
+      <div><label for="debt">Debt</label><input class="pay" id="debt" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
+    </div>
+    <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+      <div><label for="momoName">MoMo payer name (required when MoMo is above 0)</label><input id="momoName" autocomplete="off" list="payerList"></div>
+      <div><label for="bankName">Bank payer name (required when Bank is above 0)</label><input id="bankName" autocomplete="off" list="payerList"></div>
+    </div>
+    <div class="status" id="status" role="status"></div>
+  </div>
+  <div class="bar">
+    <button id="saveBtn" class="primary big" type="button">Save invoice</button>
+    <button id="fillCash" type="button">Put remaining balance in Cash</button>
+    <button id="fillDebt" type="button">Put remaining balance in Debt</button>
+    <button id="cancelBtn" type="button" hidden>Cancel edit</button>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+</section>
+</div>
+
+<div class="view" id="view-invoices" hidden>
+  <div class="listhead"><div class="sub" id="recCount"></div><div class="bar" style="margin:0"><button id="printList" class="primary" type="button">Print</button><button id="expRaw" type="button">Export Raw Data to CSV</button></div></div>
+  <div class="searchrow" style="max-width:420px;margin-bottom:12px"><label for="iSearch">Search client, item or invoice number</label><input id="iSearch" autocomplete="off"></div>
+  <div class="listsum" id="listSummary"></div>
+  <div id="invoices"></div>
+  <div id="noMatch" class="empty" hidden>No invoices match your search.</div>
+  <div id="noInv" class="empty" hidden>No invoices in this date range. Open New invoice to record a sale.</div>
+</div>
+
+<div class="view" id="view-credit" hidden>
+  <div class="listhead">
+    <div class="filters" id="cFilters">
+      <button class="fbtn" type="button" data-f="all">All</button><button class="fbtn" type="button" data-f="unpaid">Unpaid</button><button class="fbtn" type="button" data-f="partial">Partial</button><button class="fbtn" type="button" data-f="paid">Fully paid</button><button class="fbtn" type="button" data-f="overdue">Overdue</button><button class="fbtn" type="button" data-f="trusted">Trusted</button>
+    </div>
+    <div class="bar" style="margin:0"><button class="printBtn" type="button">Print</button><button id="expCredit" type="button">Export Credit Book to CSV</button></div>
+  </div>
+  <div style="max-width:320px;margin-bottom:14px"><label for="cSearch">Search client</label><input id="cSearch" autocomplete="off"></div>
+  <div id="creditList"></div>
+</div>
+
+<div class="view" id="view-overdue" hidden>
+  <div class="warnbox">These clients have passed their payment due date and have not fully paid. Call them or send a WhatsApp reminder today. If they still do not pay, do not give them more goods on credit until the debt is cleared.</div>
+  <div id="overdueList"></div>
+</div>
+
+<div class="view" id="view-reports" hidden>
+  <section>
+    <h2>Collected in this date range</h2>
+    <div id="collected"></div>
+  </section>
+  <section>
+    <h2>End-of-day report</h2>
+    <button id="genBtn" class="primary big" type="button">GENERATE END-OF-DAY REPORT</button>
+    <div id="report" style="margin-top:16px"></div>
+    <div class="bar"><button id="expEod" type="button">Export EOD Report to CSV</button><button class="printBtn" type="button">Print</button></div>
+  </section>
+  <section>
+    <h2>Credit overview</h2>
+    <div id="creditOv"></div>
+  </section>
+</div>
+
+<div class="view" id="view-settings" hidden>
+  <section>
+    <h2>Business settings</h2>
+    <div class="grid">
+      <div><label for="sBiz">Business name</label><input id="sBiz" autocomplete="off"></div>
+      <div><label for="sOwner">Owner name</label><input id="sOwner" autocomplete="off"></div>
+      <div><label for="sPhone">Phone</label><input id="sPhone" type="tel" autocomplete="off"></div>
+      <div><label for="sLoc">Location</label><input id="sLoc" autocomplete="off"></div>
+      <div><label for="sMax">Max credit per client (RWF, 0 = no limit)</label><input id="sMax" type="number" min="0" step="1" inputmode="numeric"></div>
+      <div><label for="sDays">Default payment days</label><input id="sDays" type="number" min="1" step="1" inputmode="numeric"></div>
+    </div>
+    <div class="bar"><button id="sSave" class="primary" type="button">Save settings</button></div>
+  </section>
+  <section>
+    <h2>Backup and restore</h2>
+    <div class="sub">Save a copy of all your invoices to a file, and load it back whenever needed. Browsers can lose saved data if their storage is cleared, so keep a backup file somewhere safe.</div>
+    <div class="bar">
+      <button id="expBackup" class="primary" type="button">Export Backup (JSON)</button>
+      <button id="impBtn" type="button">Import Backup</button>
+      <select id="impMode" aria-label="Import mode"><option value="merge">Add to current data (skip duplicates)</option><option value="replace">Replace all current data</option></select>
+      <input id="impFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="sub" id="lastBackup" style="margin-top:8px"></div>
+    <div id="bmsg" aria-live="polite"></div>
+  </section>
+  <section class="danger-zone">
+    <h2>Danger zone</h2>
+    <div class="sub">Permanently removes every invoice, payment and client from this browser. Export a backup first.</div>
+    <div class="bar"><button id="clearBtn" class="danger" type="button">Delete all data</button></div>
+  </section>
+</div>
+</main>
+</div>
+
+<dialog id="payDlg">
+  <h2>Record payment</h2>
+  <div class="sub" id="payInfo"></div>
+  <div class="grid" style="margin-top:12px">
+    <div><label for="payAmt">Amount (RWF)</label><input id="payAmt" type="number" min="1" step="1" inputmode="numeric"></div>
+    <div><label for="payMethod">Payment method</label><select id="payMethod" style="width:100%"><option value="cash">Cash</option><option value="momo">MoMo</option><option value="bank">Bank</option></select></div>
+    <div><label for="payName">Payer name (required for MoMo and bank)</label><input id="payName" autocomplete="off" list="payerList"></div>
+    <div><label for="payDate">Payment date</label><input id="payDate" type="date"></div>
+  </div>
+  <div id="payErr" role="alert"></div>
+  <div class="bar"><button id="paySave" class="primary" type="button">Save payment</button><button id="payCancel" type="button">Cancel</button></div>
+</dialog>
+
+<dialog id="clientDlg">
+  <h2>Client details</h2>
+  <div class="grid" style="margin-top:12px">
+    <div><label for="cName">Full name</label><input id="cName" readonly></div>
+    <div><label for="cPhone">Phone number</label><input id="cPhone" type="tel" autocomplete="off"></div>
+    <div><label for="cRef">ID / Reference number</label><input id="cRef" autocomplete="off"></div>
+    <div><label for="cLoc">Location / Area</label><input id="cLoc" autocomplete="off"></div>
+    <div><label for="cPrio">Priority level</label><select id="cPrio" style="width:100%"><option value="normal">Normal</option><option value="high">High — follow up urgently</option><option value="trusted">Trusted — loyal customer</option></select></div>
+    <div><label for="cNotes">Notes (optional)</label><input id="cNotes" autocomplete="off"></div>
+  </div>
+  <div class="bar"><button id="cSave" class="primary" type="button">Save changes</button><button id="cCancel" type="button">Cancel</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var KEY="salesTracker.invoices.v2", OLD="salesTracker.records.v1", THEME="salesTracker.theme";
+var PAY=["cash","momo","bank","debt"];
+var invoices=[], payments=[], clients={}, draft=[], editingNumber=null, lastReport=[];
+var settings={business:"",owner:"",phone:"",location:"",maxCredit:0,days:7};
+var PAYK="salesTracker.payments.v1", CLIK="salesTracker.clients.v1", SETK="salesTracker.settings.v1";
+var CF="all", CQ="", invQ="", payTarget=null, editClientKey=null, toastT=null, warnShown=false;
+var MLABEL={cash:"Cash",momo:"MoMo",bank:"Bank"};
+var LASTB="salesTracker.lastBackup", LANGK="salesTracker.lang", LANG="en";
+var RW={
+"Search client, item or invoice number":"Shakisha umukiriya, igicuruzwa cyangwa nomero ya fagitire",
+"No invoices match your search.":"Nta fagitire ihuye n'ibyo washakishije.",
+"{n} invoice(s) \u00b7 Total {t} \u00b7 Paid at sale {p} \u00b7 Debt {d} \u00b7 Outstanding {o}":"Fagitire {n} \u00b7 Igiteranyo {t} \u00b7 Byishyuwe igihe cyo kugurisha {p} \u00b7 Ideni {d} \u00b7 Igisigaye {o}",
+"Print invoice":"Priyinta fagitire","Print statement":"Priyinta raporo y'umukiriya","Nothing to print.":"Nta cyo gucapa gihari.",
+"Invoices for {range}":"Fagitire za {range}","Search: {q}":"Gushakisha: {q}","Invoice #{n}":"Fagitire #{n}","Client statement: {c}":"Raporo y'umukiriya: {c}",
+"Printed on {d}":"Byacapwe ku {d}","{a} to {b}":"{a} kugeza {b}",
+"Client signature":"Umukiriya (umukono)","Seller signature":"Umucuruzi (umukono)",
+"Dashboard":"Imbonerahamwe","Credit book":"Igitabo cy'ideni","Overdue":"Yarenze igihe","Settings":"Igenamiterere","Sales Tracker":"Ikurikirana ry'Ibyagurishijwe",
+"Overview of credit, sales and what is due soon.":"Incamake y'ideni, ibyagurishijwe n'ibigiye kwishyurwa.",
+"Clients, credit given, repayments and reminders.":"Abakiriya, ideni ryatanzwe, ibyishyuwe n'ibyibutso.",
+"Clients who passed their payment due date.":"Abakiriya barengeje itariki yo kwishyura.",
+"Business details, backup and restore.":"Amakuru y'ubucuruzi, backup no kuyisubiza.",
+"Outstanding credit":"Ideni ritarishyurwa","Clients owing":"Abakiriya bafite ideni","Overdue amount":"Ideni ryarengeje igihe","Sales today":"Ibyagurishijwe uyu munsi","Collected today":"Byakusanyijwe uyu munsi",
+"Due soon (next 7 days)":"Bigiye kwishyurwa (iminsi 7 iri imbere)","Recent invoices":"Fagitire za vuba",
+"Nothing is due in the next 7 days.":"Nta cyo kwishyura mu minsi 7 iri imbere.","No invoices yet.":"Nta fagitire ziraboneka.",
+"CLIENT":"UMUKIRIYA","INVOICE":"FAGITIRE","DUE":"ITARIKI YO KWISHYURA","BALANCE":"IGISIGAYE","DATE":"ITARIKI","STATUS":"IMITERERE","PHONE":"TELEFONI","DAYS LATE":"IMINSI YARENZE","OVERDUE AMOUNT":"IDENI RYARENGEJE IGIHE","DEBT":"IDENI","REPAID":"BYISHYUWE","OUTSTANDING":"IGISIGAYE",
+"Phone number (for WhatsApp reminders)":"Telefoni (yo kohereza ubutumwa bwa WhatsApp)","EBM receipt number":"Nomero ya EBM","EBM receipt: {e}":"Fagitire ya EBM: {e}",
+"Search client":"Shakisha umukiriya","All":"Byose","Fully paid":"Yishyuwe yose","Trusted":"Wizewe","High priority":"Ibyihutirwa","Print":"Priyinta","Export Credit Book to CSV":"Sohora Igitabo cy'ideni muri CSV",
+"Record payment":"Andika ubwishyu","WhatsApp reminder":"Ubutumwa bwa WhatsApp","Send thanks":"Ohereza ishimwe","Edit client":"Hindura umukiriya",
+"Payment history ({n})":"Amateka y'ubwishyu ({n})","No clients match.":"Nta mukiriya uhuye.","no phone":"nta telefoni",
+"Outstanding":"Igisigaye kitarishyurwa","Credit given":"Ideni ryatanzwe","Repaid":"Byishyuwe","Balance":"Igisigaye",
+"Normal":"Asanzwe","High \u2014 follow up urgently":"Ukurikiranwa byihutirwa","Trusted \u2014 loyal customer":"Wizewe \u2014 umukiriya w'indahemuka",
+"Amount (RWF)":"Amafaranga (RWF)","Payment method":"Uburyo bwo kwishyura","Payer name (required for MoMo and bank)":"Izina ry'uwishyuye (rirakenewe kuri MoMo na banki)","Payment date":"Itariki yo kwishyura","Save payment":"Bika ubwishyu","Cancel":"Bireke",
+"Invoice #{n} \u00b7 {client} \u00b7 balance {x}":"Fagitire #{n} \u00b7 {client} \u00b7 igisigaye {x}","Paying: {client} \u00b7 outstanding {x}":"Kwishyura: {client} \u00b7 igisigaye {x}",
+"Enter a payment amount of 1 or more.":"Andika amafaranga ari hejuru ya 0.","The amount is more than the balance of {x}.":"Amafaranga arenze igisigaye cya {x}.",
+"Enter the name of the person who paid.":"Andika izina ry'uwishyuye.","Choose the payment date.":"Hitamo itariki yo kwishyura.",
+"Payment saved: {x} from {client}.":"Ubwishyu bwabitswe: {x} bwa {client}.","Delete this payment of {x}? This cannot be undone.":"Gusiba ubwishyu bwa {x}? Ntibishobora gusubirwamo.","Payment deleted.":"Ubwishyu bwasibwe.",
+"Client details":"Amakuru y'umukiriya","Full name":"Amazina yuzuye","Phone number":"Telefoni","ID / Reference number":"Indangamuntu / Nomero","Location / Area":"Aho atuye / Agace","Notes (optional)":"Inyandiko (si ngombwa)","Priority level":"Urwego rw'ibanze","Save changes":"Bika impinduka","Client saved.":"Umukiriya yabitswe.",
+"These clients have passed their payment due date and have not fully paid. Call them or send a WhatsApp reminder today. If they still do not pay, do not give them more goods on credit until the debt is cleared.":"Aba bakiriya barengeje itariki yo kwishyura kandi ntibarishyura byose. Mubahamagare cyangwa mubohereze ubutumwa bwa WhatsApp uyu munsi. Nibakomeza kutishyura, ntimukomeze kubaha ibicuruzwa ku ideni kugeza ideni rishize.",
+"No overdue payments.":"Nta bwishyu bwarengeje igihe.","{n} day(s)":"iminsi {n}",
+"This client has no phone number. Add one with Edit client.":"Uyu mukiriya nta telefoni afite. Yongereho muri 'Hindura umukiriya'.",
+"Warning: {client} has overdue debt of {x}. Do not give more goods on credit until it is cleared.":"Icyitonderwa: {client} afite ideni rya {x} ryarengeje igihe. Ntukomeze kumuha ibicuruzwa ku ideni kugeza arishyuye.",
+"{client} has overdue debt of {x}. Do not give more goods on credit until it is cleared. Save this credit anyway?":"{client} afite ideni rya {x} ryarengeje igihe. Ntukomeze kumuha ibicuruzwa ku ideni kugeza arishyuye. Wemeye kubika iri deni?",
+"{client} would owe {x} in total, above the credit limit of {l}. Save anyway?":"{client} yagira ideni rya {x} muri rusange, rirenze ntarengwa ya {l}. Wemeye kubika?",
+"This invoice already has {x} repaid against its debt, so the debt cannot be lower than that.":"Iyi fagitire isanzwe ifite {x} yishyuwe ku ideni, bityo ideni ntirishobora kuba munsi yayo.",
+"Business settings":"Igenamiterere ry'ubucuruzi","Business name":"Izina ry'ubucuruzi","Owner name":"Izina rya nyiri ubucuruzi","Phone":"Telefoni","Location":"Aho ruherereye",
+"Max credit per client (RWF, 0 = no limit)":"Ideni ntarengwa kuri buri mukiriya (RWF, 0 = nta rengwa)","Default payment days":"Iminsi isanzwe yo kwishyura","Save settings":"Bika igenamiterere","Settings saved.":"Igenamiterere ryabitswe.",
+"Credit overview":"Incamake y'ideni","Credit collection rate":"Igipimo cyo kwishyura ideni","Top debtors (highest amount owed)":"Abafite ideni rinini",
+"Collected includes credit repayments received in this date range.":"Ibyakusanyijwe birimo n'ubwishyu bw'ideni bwakiriwe muri iki gihe.",
+"New credit given (debt)":"Ideni rishya ryatanzwe","Credit repaid":"Ideni ryishyuwe","There is no credit to export yet.":"Nta deni ryo gusohora rihari.",
+"Delete all data":"Siba amakuru yose","Permanently removes every invoice, payment and client from this browser. Export a backup first.":"Bisiba burundu fagitire, ubwishyu n'abakiriya bose muri iyi browser. Banza usohore backup.",
+"Delete ALL {n} invoices, with their payments and clients? Export a backup first if you need a copy.":"Gusiba fagitire ZOSE {n}, hamwe n'ubwishyu n'abakiriya? Banza usohore backup niba ushaka kopi.",
+"All data deleted.":"Amakuru yose yasibwe.","Nothing to delete.":"Nta cyo gusiba gihari.",
+"Reports":"Raporo","Backup":"Backup","End-of-day report":"Raporo y'umunsi",
+"Record a sale: one invoice per client, with as many items as they buy.":"Andika igurisha: fagitire imwe kuri buri mukiriya, irimo ibicuruzwa byose yaguze.",
+"Every invoice in the selected date range.":"Fagitire zose ziri mu gihe wahisemo.",
+"Collections and the end-of-day report for the selected date range.":"Amafaranga yakusanyijwe na raporo y'umunsi ku gihe wahisemo.",
+"Keep your data safe and move it between computers.":"Bika amakuru yawe neza kandi uyimure hagati ya mudasobwa.",
+"Danger zone":"Ahantuho kwitonda cyane",
+"Permanently removes every invoice from this browser. Export a backup first.":"Bisiba burundu fagitire zose muri iyi browser. Banza usohore backup.",
+"Daily Sales Tracker":"Ikurikirana ry'Ibyagurishijwe bya Buri Munsi",
+"One invoice per client, with as many items as they buy. Data stays in this browser.":"Fagitire imwe kuri buri mukiriya, irimo ibicuruzwa byose yaguze. Amakuru aguma muri iyi browser.",
+"Switch theme":"Hindura amabara",
+"New invoice":"Fagitire nshya","Edit invoice #{n}":"Hindura fagitire #{n}",
+"Invoice number":"Nomero ya fagitire","Date":"Itariki","Client name":"Izina ry'umukiriya",
+"Due date (needed when there is debt)":"Itariki yo kwishyura (irakenewe iyo hari ideni)",
+"Items on this invoice":"Ibicuruzwa biri kuri iyi fagitire","Item":"Igicuruzwa","Quantity":"Ingano",
+"Unit price":"Igiciro cya kimwe","Line total":"Igiteranyo cy'igicuruzwa","Add item":"Ongeramo igicuruzwa",
+"Payment for the whole invoice":"Kwishyura fagitire yose","Cash":"Cash","Bank":"Banki","Debt":"Ideni",
+"MoMo payer name (required when MoMo is above 0)":"Izina ry'uwishyuye na MoMo (rirakenewe iyo MoMo irenze 0)",
+"Bank payer name (required when Bank is above 0)":"Izina ry'uwishyuye kuri banki (rirakenewe iyo Banki irenze 0)",
+"Save invoice":"Bika fagitire","Update invoice":"Vugurura fagitire",
+"Put remaining balance in Cash":"Shyira asigaye muri Cash","Put remaining balance in Debt":"Shyira asigaye mu Ideni",
+"Cancel edit":"Hagarika guhindura","Date range":"Igihe","From":"Kuva","To":"Kugeza","Today":"Uyu munsi","All dates":"Amatariki yose",
+"Collected in this date range":"Amafaranga yakusanyijwe muri iki gihe",
+"GENERATE END-OF-DAY REPORT":"KORA RAPORO Y'UMUNSI","Export EOD Report to CSV":"Sohora Raporo y'Umunsi muri CSV",
+"Invoices":"Fagitire","No invoices in this date range. Open New invoice to record a sale.":"Nta fagitire muri iki gihe. Fungura 'Fagitire nshya' kugira ngo wandike igurisha.",
+"Export Raw Data to CSV":"Sohora Amakuru yose muri CSV","Delete all invoices":"Siba fagitire zose",
+"Backup and restore":"Kubika no gusubiza amakuru (Backup)",
+"Save a copy of all your invoices to a file, and load it back whenever needed. Browsers can lose saved data if their storage is cleared, so keep a backup file somewhere safe.":"Bika kopi ya fagitire zawe zose muri dosiye, uyisubize igihe cyose bikenewe. Browser ishobora gutakaza amakuru iyo ibikwa ryayo risibwe, bityo bika dosiye ya backup ahantu hizewe.",
+"Export Backup (JSON)":"Sohora Backup (JSON)","Import Backup":"Injiza Backup",
+"Add to current data (skip duplicates)":"Yongere ku makuru ariho (simbuka asa n'ayahari)","Replace all current data":"Simbuza amakuru yose ariho",
+"NUMBER":"NOMERO","ITEM":"IGICURUZWA","QTY":"INGANO","UNIT PRICE":"IGICIRO CYA KIMWE","TOTAL":"IGITERANYO",
+"QUANTITY_SOLD":"INGANO YAGURISHIJWE","TOTAL PAID":"YISHYUWE YOSE","METHOD":"UBURYO","PAYER NAME":"IZINA RY'UWISHYUYE","AMOUNT":"AMAFARANGA",
+"Invoice total":"Igiteranyo cya fagitire","Grand total":"Igiteranyo rusange","Remove":"Kuramo","Edit":"Hindura","Delete":"Siba",
+"Paid":"Yishyuwe","Unpaid":"Ntiyishyuwe","Partial":"Yishyuwe igice",
+"Debt (not collected)":"Ideni (ritarishyurwa)","Total collected (cash + MoMo + bank)":"Byose byakusanyijwe (cash + MoMo + banki)","Total sales":"Igiteranyo cy'ibyagurishijwe",
+"MoMo and bank payments by payer":"Ubwishyu bwa MoMo na banki ukurikije uwishyuye","(no name recorded)":"(nta zina ryanditswe)","no name":"nta zina",
+"Could not save to browser storage. Export your data to CSV now.":"Ntibishobotse kubika muri browser. Sohora amakuru yawe muri CSV nonaha.",
+"No items yet. Type an item, quantity and unit price, then press Add item.":"Nta gicuruzwa kirimo. Andika igicuruzwa, ingano n'igiciro, hanyuma ukande Ongeramo igicuruzwa.",
+"Add at least one item to begin.":"Ongeramo nibura igicuruzwa kimwe kugira ngo utangire.",
+"Balanced: invoice total {tot} equals cash + MoMo + bank + debt.":"Birahuye: igiteranyo cya fagitire {tot} kingana na cash + MoMo + banki + ideni.",
+"Short by {d}: payments must add up to the invoice total of {tot}.":"Harabura {d}: ubwishyu bugomba guhura n'igiteranyo cya fagitire cya {tot}.",
+"Over by {d}: payments exceed the invoice total of {tot}.":"Harenze {d}: ubwishyu burenze igiteranyo cya fagitire cya {tot}.",
+"Enter the item name.":"Andika izina ry'igicuruzwa.",
+"Quantity must be a whole number of 1 or more.":"Ingano igomba kuba umubare wuzuye wa 1 cyangwa urenga.",
+"Enter the unit price.":"Andika igiciro cya kimwe.",
+"{item} is already on this invoice. Remove it first if you need to change its quantity or price.":"{item} kiri kuri iyi fagitire. Banza ukivanemo niba ushaka guhindura ingano cyangwa igiciro.",
+"Choose a date.":"Hitamo itariki.","Enter the client name.":"Andika izina ry'umukiriya.",
+"Add at least one item to the invoice.":"Ongera nibura igicuruzwa kimwe kuri fagitire.",
+"Payment amounts cannot be negative.":"Amafaranga yishyuwe ntashobora kuba munsi ya 0.",
+"Enter the name of the person who paid by MoMo.":"Andika izina ry'uwishyuye na MoMo.",
+"Enter the name of the person or account that paid by bank.":"Andika izina ry'uwishyuye cyangwa konti yishyuye kuri banki.",
+"Enter the due date for the debt.":"Andika itariki yo kwishyura ideni.",
+"Cash + MoMo + Bank + Debt must equal the invoice total of {tot}. Difference: {d}.":"Cash + MoMo + Banki + Ideni bigomba kungana n'igiteranyo cya fagitire cya {tot}. Itandukaniro: {d}.",
+"Saved invoice #{n} for {client}: {c} item(s), total {tot}.":"Fagitire #{n} ya {client} yabitswe: ibicuruzwa {c}, igiteranyo {tot}.",
+"Updated invoice #{n} for {client}: {c} item(s), total {tot}.":"Fagitire #{n} ya {client} yavuguruwe: ibicuruzwa {c}, igiteranyo {tot}.",
+"Delete invoice #{n}? This cannot be undone.":"Gusiba fagitire #{n}? Ntibishobora gusubirwamo.",
+"Deleted invoice #{n}.":"Fagitire #{n} yasibwe.",
+"Add items to the invoice first.":"Banza wongere ibicuruzwa kuri fagitire.",
+"Invoice #{n} \u00b7 {date}":"Fagitire #{n} \u00b7 {date}","Due: {d}":"Itariki yo kwishyura: {d}",
+"({a} shown of {b})":"({a} ku {b})",
+"No sales found in the selected date range.":"Nta byagurishijwe biri muri iki gihe wahisemo.",
+"End-of-day report for {from} to {to}. Each invoice's payments are shared across its items in proportion to item totals.":"Raporo y'umunsi kuva {from} kugeza {to}. Ubwishyu bwa buri fagitire bugabanywa ku bicuruzwa bijyanye n'igiteranyo cya buri gicuruzwa.",
+"the start":"intangiriro","the latest date":"itariki ya nyuma",
+"There are no invoices to export yet.":"Nta fagitire zo gusohora zihari.",
+"Raw data exported (one row per item, NUMBER is the invoice number).":"Amakuru yasohowe (umurongo umwe kuri buri gicuruzwa, NUMBER ni nomero ya fagitire).",
+"No sales in this date range to export.":"Nta byagurishijwe muri iki gihe byo gusohora.","EOD report exported.":"Raporo y'umunsi yasohowe.",
+"There are no invoices to delete.":"Nta fagitire zo gusiba zihari.",
+"Delete ALL {n} invoices? Export to CSV first if you need a copy.":"Gusiba fagitire ZOSE {n}? Banza usohore muri CSV niba ushaka kopi.",
+"All invoices deleted.":"Fagitire zose zasibwe.","Edit cancelled.":"Guhindura byahagaritswe.",
+"Last backup: {d}":"Backup ya nyuma: {d}","No backup has been exported yet.":"Nta backup irasohorwa.",
+"Nothing to back up yet.":"Nta makuru yo kubika ahari.",
+"Backup file saved with {n} invoice(s).":"Dosiye ya backup yabitswe irimo fagitire {n}.",
+"This file is not a valid backup.":"Iyi dosiye si backup yemewe.",
+"No valid invoices found in this file.":"Nta fagitire zemewe ziri muri iyi dosiye.",
+"Replace all current data with {n} invoice(s) from this file? Export a backup of your current data first if you may need it.":"Gusimbuza amakuru yose ariho na fagitire {n} ziri muri iyi dosiye? Banza usohore backup y'amakuru ariho niba ushobora kuyakenera.",
+"Import finished: {a} added, {d} duplicate(s) skipped, {b} invalid skipped.":"Kwinjiza byarangiye: {a} zongewemo, {d} zisa n'izihari zasimbutswe, {b} zitemewe zasimbutswe.",
+"Imported {n} invoice(s), replacing the previous data.":"Hinjijwe fagitire {n}, zisimbura amakuru yari ahari."
+};
+function T(s,o){
+  var r=(LANG==="rw"&&RW[s])||s;
+  return o?r.replace(/\{(\w+)\}/g,function(m,k){return o[k]!==undefined?o[k]:m;}):r;
+}
+var $=function(id){return document.getElementById(id);};
+
+/* ---------- helpers ---------- */
+function h(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+function int(v){var n=Math.round(Number(v));return isFinite(n)?n:0;}
+function fmt(n){return Number(n).toLocaleString("en-US");}
+function normItem(s){return String(s).trim().replace(/\s+/g," ").toUpperCase();}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function addDays(s,n){var d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function setMsg(t,err){var m=$("msg");m.textContent=t||"";m.className=err?"err":"";}
+function fail(t){setMsg(t,true);return false;}
+function nextNumber(){return invoices.reduce(function(m,r){return Math.max(m,r.number);},0)+1;}
+function total(inv){return inv.lines.reduce(function(s,l){return s+l.qty*l.price;},0);}
+function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function key(n){return String(n).trim().toLowerCase();}
+function dueDays(){var d=int(settings.days);return d>0?d:7;}
+function biz(){return settings.business||T("Sales Tracker");}
+function paidLater(inv){var x=0;payments.forEach(function(p){if(p.invoiceId===inv.id)x+=p.amount;});return x;}
+function balance(inv){return Math.max(0,inv.debt-paidLater(inv));}
+function isOverdue(inv){return balance(inv)>0&&!!inv.due&&inv.due<today();}
+function status(inv){var b=balance(inv);return b===0?"Paid":(total(inv)-b===0?"Unpaid":"Partial");}
+function daysBetween(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5);}
+function clientOut(k,exceptId){
+  var o=0,od=0;
+  invoices.forEach(function(i){if(key(i.client)!==k||i.id===exceptId)return;var b=balance(i);o+=b;if(isOverdue(i))od+=b;});
+  return {out:o,overdue:od};
+}
+function summarize(){           // one record per client: credit given, repaid, outstanding, overdue
+  var m={};
+  function get(k,name){return m[k]||(m[k]={key:k,name:name,given:0,repaid:0,out:0,overdue:0,nextDue:"",oldest:"",invs:[]});}
+  invoices.forEach(function(i){
+    var c=get(key(i.client),i.client),b=balance(i);c.name=i.client;
+    if(i.debt>0)c.invs.push(i);
+    c.given+=i.debt;c.repaid+=i.debt-b;c.out+=b;
+    if(b>0&&i.due&&(!c.nextDue||i.due<c.nextDue))c.nextDue=i.due;
+    if(isOverdue(i)){c.overdue+=b;if(!c.oldest||i.due<c.oldest)c.oldest=i.due;}
+  });
+  Object.keys(clients).forEach(function(k){get(k,clients[k].name||k);});
+  return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return b.out-a.out||a.name.localeCompare(b.name);});
+}
+/* ---------- storage ---------- */
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify(invoices));localStorage.setItem(PAYK,JSON.stringify(payments));localStorage.setItem(CLIK,JSON.stringify(clients));return true;}
+  catch(e){return fail(T("Could not save to browser storage. Export your data to CSV now."));}
+}
+function persistSettings(){
+  try{localStorage.setItem(SETK,JSON.stringify(settings));return true;}
+  catch(e){return fail(T("Could not save to browser storage. Export your data to CSV now."));}
+}
+function applySettings(x){
+  ["business","owner","phone","location"].forEach(function(k){if(typeof x[k]==="string")settings[k]=x[k].trim();});
+  settings.maxCredit=Math.max(0,int(x.maxCredit));settings.days=int(x.days)>0?int(x.days):7;
+}
+function load(){
+  loadInvoices();
+  var ch=false;
+  invoices.forEach(function(i){if(!i.id){i.id=genId();ch=true;}if(i.ebm===undefined)i.ebm="";});
+  try{var p=JSON.parse(localStorage.getItem(PAYK)||"[]");if(Array.isArray(p))payments=p.filter(function(x){return x&&x.invoiceId&&int(x.amount)>0;});}catch(e){}
+  try{var c=JSON.parse(localStorage.getItem(CLIK)||"{}");if(c&&typeof c==="object"&&!Array.isArray(c))clients=c;}catch(e){}
+  try{var st=JSON.parse(localStorage.getItem(SETK)||"null");if(st&&typeof st==="object")applySettings(st);}catch(e){}
+  if(ch)persist();
+}
+function loadInvoices(){
+  try{var r=JSON.parse(localStorage.getItem(KEY)||"null");if(Array.isArray(r)){invoices=r;return;}}catch(e){}
+  try{var o=JSON.parse(localStorage.getItem(OLD)||"[]");if(Array.isArray(o)&&o.length){migrate(o);persist();}}catch(e){}
+}
+function migrate(old){          // older one-row-per-item records become invoices (same client + same date)
+  var g={};
+  old.forEach(function(r){
+    var k=r.date+"|"+String(r.client).toLowerCase();
+    var v=g[k]||(g[k]={date:r.date,client:r.client,lines:[],cash:0,momo:0,debt:0,bank:0,mn:[],bn:[]});
+    v.lines.push({item:r.item,qty:r.qty,price:r.price});
+    ["cash","momo","debt","bank"].forEach(function(f){v[f]+=r[f]||0;});
+    if(r.momoName&&v.mn.indexOf(r.momoName)<0)v.mn.push(r.momoName);
+    if(r.bankName&&v.bn.indexOf(r.bankName)<0)v.bn.push(r.bankName);
+  });
+  invoices=Object.keys(g).sort().map(function(k,i){var v=g[k];
+    return {number:i+1,date:v.date,client:v.client,due:v.debt>0?addDays(v.date,dueDays()):"",lines:v.lines,cash:v.cash,momo:v.momo,debt:v.debt,bank:v.bank,momoName:v.mn.join(" / "),bankName:v.bn.join(" / ")};});
+}
+
+/* ---------- generic table builder ---------- */
+function td(v,fl){
+  var c=(fl.indexOf("n")>-1?"n ":"")+(fl.indexOf("t")>-1?"tot":"");
+  var e=h("td",c.trim());if(v instanceof Node)e.appendChild(v);else e.textContent=v;return e;
+}
+function table(heads,rows,foot){
+  var t=h("table"), hd=h("thead"), hr=h("tr"), fl=[];
+  heads.forEach(function(x){var p=x.split(":"),f=p[1]||"";fl.push(f);hr.appendChild(h("th",f.indexOf("n")>-1?"n":"",T(p[0])));});
+  hd.appendChild(hr);t.appendChild(hd);
+  var tb=h("tbody");
+  rows.forEach(function(r){var tr=h("tr");r.forEach(function(v,i){tr.appendChild(td(v,fl[i]));});tb.appendChild(tr);});
+  t.appendChild(tb);
+  if(foot){var tf=h("tfoot"),fr=h("tr");foot.forEach(function(v,i){fr.appendChild(td(v,fl[i]));});tf.appendChild(fr);t.appendChild(tf);}
+  var w=h("div","scroll");w.appendChild(t);return w;
+}
+
+/* ---------- invoice form ---------- */
+function refresh(){
+  var q=int($("qty").value),p=int($("price").value);$("lineTotal").value=fmt(q*p);
+  var tot=draft.reduce(function(s,l){return s+l.qty*l.price;},0);
+  var paid=PAY.reduce(function(s,k){return s+int($(k).value);},0), diff=tot-paid;
+  if(int($("debt").value)>0&&!$("due").value&&$("date").value)$("due").value=addDays($("date").value,dueDays());
+  var box=$("payBox"),s=$("status");
+  if(tot===0){box.className="bal";s.textContent=T("Add at least one item to begin.");return;}
+  if(diff===0){box.className="bal";s.textContent=T("Balanced: invoice total {tot} equals cash + MoMo + bank + debt.",{tot:fmt(tot)});}
+  else{box.className="unbal";s.textContent=diff>0?T("Short by {d}: payments must add up to the invoice total of {tot}.",{d:fmt(diff),tot:fmt(tot)}):T("Over by {d}: payments exceed the invoice total of {tot}.",{d:fmt(-diff),tot:fmt(tot)});}
+}
+function renderDraft(){
+  var box=$("draftBox");box.innerHTML="";
+  if(!draft.length){box.appendChild(h("div","empty",T("No items yet. Type an item, quantity and unit price, then press Add item.")));refresh();return;}
+  var rows=draft.map(function(l,i){
+    var b=h("button","sm danger",T("Remove"));b.type="button";
+    b.onclick=function(){draft.splice(i,1);renderDraft();};
+    return [l.item,fmt(l.qty),fmt(l.price),fmt(l.qty*l.price),b];
+  });
+  var tot=draft.reduce(function(s,l){return s+l.qty*l.price;},0);
+  box.appendChild(table(["ITEM","QTY:n","UNIT PRICE:n","TOTAL:nt",""],rows,[T("Invoice total"),"","",fmt(tot),""]));
+  refresh();
+}
+function addLine(){
+  var item=normItem($("item").value), q=int($("qty").value), p=int($("price").value);
+  if(!item)return fail(T("Enter the item name."));
+  if(q<1)return fail(T("Quantity must be a whole number of 1 or more."));
+  if($("price").value===""||p<0)return fail(T("Enter the unit price."));
+  if(draft.some(function(l){return l.item===item;}))return fail(T("{item} is already on this invoice. Remove it first if you need to change its quantity or price.",{item:item}));
+  draft.push({item:item,qty:q,price:p});
+  $("item").value=$("qty").value=$("price").value="";
+  setMsg("");renderDraft();$("item").focus();return true;
+}
+function setFormMode(){
+  $("formTitle").textContent=editingNumber?T("Edit invoice #{n}",{n:editingNumber}):T("New invoice");
+  $("saveBtn").textContent=editingNumber?T("Update invoice"):T("Save invoice");
+  $("cancelBtn").hidden=!editingNumber;
+}
+function resetForm(){
+  editingNumber=null;draft=[];
+  setFormMode();
+  $("number").value=nextNumber();
+  ["client","phone","due","ebm","item","qty","price","momoName","bankName"].forEach(function(k){$(k).value="";});
+  PAY.forEach(function(k){$(k).value=0;});
+  if(!$("date").value)$("date").value=today();
+  renderDraft();
+}
+function save(){
+  if($("item").value.trim()||$("qty").value||$("price").value){if(!addLine())return;}
+  var date=$("date").value, client=$("client").value.trim(), due=$("due").value, phone=$("phone").value.trim(), ebm=$("ebm").value.trim();
+  var v={};PAY.forEach(function(k){v[k]=int($(k).value);});
+  var momoName=$("momoName").value.trim(), bankName=$("bankName").value.trim();
+  var tot=draft.reduce(function(s,l){return s+l.qty*l.price;},0);
+  if(!date)return fail(T("Choose a date."));
+  if(!client)return fail(T("Enter the client name."));
+  if(!draft.length)return fail(T("Add at least one item to the invoice."));
+  if(PAY.some(function(k){return v[k]<0;}))return fail(T("Payment amounts cannot be negative."));
+  if(v.momo>0&&!momoName)return fail(T("Enter the name of the person who paid by MoMo."));
+  if(v.bank>0&&!bankName)return fail(T("Enter the name of the person or account that paid by bank."));
+  if(v.debt>0&&!due)return fail(T("Enter the due date for the debt."));
+  var diff=tot-v.cash-v.momo-v.bank-v.debt;
+  if(diff!==0)return fail(T("Cash + MoMo + Bank + Debt must equal the invoice total of {tot}. Difference: {d}.",{tot:fmt(tot),d:fmt(diff)}));
+  var old=editingNumber?invoices.find(function(r){return r.number===editingNumber;}):null;
+  if(old&&v.debt<paidLater(old))return fail(T("This invoice already has {x} repaid against its debt, so the debt cannot be lower than that.",{x:fmt(paidLater(old))}));
+  if(v.debt>0){
+    var o=clientOut(key(client),old?old.id:null), lim=int(settings.maxCredit);
+    if(!old&&o.overdue>0&&!confirm(T("{client} has overdue debt of {x}. Do not give more goods on credit until it is cleared. Save this credit anyway?",{client:client,x:fmt(o.overdue)})))return;
+    if(lim>0&&o.out+v.debt>lim&&!confirm(T("{client} would owe {x} in total, above the credit limit of {l}. Save anyway?",{client:client,x:fmt(o.out+v.debt),l:fmt(lim)})))return;
+  }
+  var inv={id:old?old.id:genId(),number:editingNumber||nextNumber(),date:date,client:client,due:v.debt>0?due:"",ebm:ebm,lines:draft.map(function(l){return {item:l.item,qty:l.qty,price:l.price};}),
+    cash:v.cash,momo:v.momo,bank:v.bank,debt:v.debt,momoName:v.momo>0?momoName:"",bankName:v.bank>0?bankName:""};
+  var wasEdit=!!editingNumber;
+  if(wasEdit){var i=invoices.findIndex(function(r){return r.number===editingNumber;});if(i>-1)invoices[i]=inv;else invoices.push(inv);}
+  else invoices.push(inv);
+  var ck=key(client),cl=clients[ck]||(clients[ck]={name:client,phone:"",ref:"",location:"",notes:"",priority:"normal"});
+  cl.name=client;if(phone)cl.phone=phone;
+  if(!persist())return;
+  resetForm();$("date").value=date;renderAll();
+  setMsg(T(wasEdit?"Updated invoice #{n} for {client}: {c} item(s), total {tot}.":"Saved invoice #{n} for {client}: {c} item(s), total {tot}.",{n:inv.number,client:client,c:inv.lines.length,tot:fmt(tot)}));
+  $("client").focus();
+}
+function edit(n){
+  var r=invoices.find(function(x){return x.number===n;});if(!r)return;
+  editingNumber=n;draft=r.lines.map(function(l){return {item:l.item,qty:l.qty,price:l.price};});
+  setFormMode();
+  $("number").value=n;$("date").value=r.date;$("client").value=r.client;$("due").value=r.due||"";
+  $("phone").value=(clients[key(r.client)]||{}).phone||"";$("ebm").value=r.ebm||"";
+  ["item","qty","price"].forEach(function(k){$(k).value="";});
+  PAY.forEach(function(k){$(k).value=r[k];});
+  $("momoName").value=r.momoName||"";$("bankName").value=r.bankName||"";
+  renderDraft();setMsg("");go("new");
+}
+function del(n){
+  var r=invoices.find(function(x){return x.number===n;});if(!r)return;
+  if(!confirm(T("Delete invoice #{n}? This cannot be undone.",{n:n})))return;
+  invoices=invoices.filter(function(x){return x.number!==n;});
+  payments=payments.filter(function(p){return p.invoiceId!==r.id;});
+  if(editingNumber===n)resetForm();
+  persist();renderAll();setMsg(T("Deleted invoice #{n}.",{n:n}));
+}
+function fillRest(key){
+  var tot=draft.reduce(function(s,l){return s+l.qty*l.price;},0);
+  if(!tot)return fail(T("Add items to the invoice first."));
+  var others=PAY.filter(function(k){return k!==key;}).reduce(function(s,k){return s+int($(k).value);},0);
+  $(key).value=Math.max(0,tot-others);refresh();
+}
+
+/* ---------- range + rendering ---------- */
+function inRange(){
+  var f=$("from").value,t=$("to").value;
+  return invoices.filter(function(r){return (!f||r.date>=f)&&(!t||r.date<=t);})
+    .sort(function(a,b){return a.date===b.date?a.number-b.number:(a.date<b.date?-1:1);});
+}
+function payTable(ps,withInv){
+  var heads=withInv?["DATE","INVOICE","METHOD","PAYER NAME","AMOUNT:n",""]:["DATE","METHOD","PAYER NAME","AMOUNT:n",""];
+  return table(heads,ps.map(function(p){
+    var d=h("button","sm danger",T("Delete"));d.type="button";d.onclick=function(){delPay(p.id);};
+    var inv=invoices.find(function(i){return i.id===p.invoiceId;}),row=[p.date];
+    if(withInv)row.push("#"+(inv?inv.number:"?"));
+    return row.concat([T(MLABEL[p.method]||p.method),p.payerName||"-",fmt(p.amount),d]);
+  }));
+}
+function payHistory(ps,withInv){
+  var d=h("details");d.style.marginTop="10px";
+  d.appendChild(h("summary","",T("Payment history ({n})",{n:ps.length})));d.appendChild(payTable(ps,withInv));return d;
+}
+function card(inv){
+  var st=status(inv), bal=balance(inv), a=h("article","inv"), head=h("div","ihead"), l=h("div"), r=h("div","right");
+  l.appendChild(h("div","cl",inv.client));l.appendChild(h("div","meta",T("Invoice #{n} \u00b7 {date}",{n:inv.number,date:inv.date})));
+  if(inv.ebm)l.appendChild(h("div","meta",T("EBM receipt: {e}",{e:inv.ebm})));
+  r.appendChild(h("span","pill "+st.toLowerCase(),T(st)));
+  if(isOverdue(inv)){var od=h("span","pill overdue",T("Overdue"));od.style.marginLeft="6px";r.appendChild(od);}
+  if(bal>0&&inv.due)r.appendChild(h("div","meta",T("Due: {d}",{d:inv.due})));
+  head.appendChild(l);head.appendChild(r);a.appendChild(head);
+  var rows=inv.lines.map(function(x){return [x.item,fmt(x.qty),fmt(x.price),fmt(x.qty*x.price)];});
+  a.appendChild(table(["ITEM","QTY:n","UNIT PRICE:n","TOTAL:nt"],rows));
+  var f=h("div","ifoot"), left=h("div"), chips=h("div","chips");
+  left.appendChild(h("div","grand",T("Invoice total")+" "+fmt(total(inv))));
+  if(inv.cash)chips.appendChild(h("span","chip",T("Cash")+" "+fmt(inv.cash)));
+  if(inv.momo)chips.appendChild(h("span","chip","MoMo "+fmt(inv.momo)+" ("+(inv.momoName||T("no name"))+")"));
+  if(inv.bank)chips.appendChild(h("span","chip",T("Bank")+" "+fmt(inv.bank)+" ("+(inv.bankName||T("no name"))+")"));
+  if(inv.debt)chips.appendChild(h("span","chip d",T("Debt")+" "+fmt(inv.debt)));
+  if(inv.debt&&inv.debt-bal>0)chips.appendChild(h("span","chip",T("Repaid")+" "+fmt(inv.debt-bal)));
+  if(bal>0)chips.appendChild(h("span","chip d",T("Balance")+" "+fmt(bal)));
+  left.appendChild(chips);f.appendChild(left);
+  var bt=h("div");
+  if(bal>0){var pb=h("button","sm primary",T("Record payment"));pb.type="button";pb.style.marginRight="6px";pb.onclick=function(){openPay({invoiceId:inv.id});};bt.appendChild(pb);}
+  var pr=h("button","sm",T("Print invoice"));pr.type="button";pr.style.marginRight="6px";
+  pr.onclick=function(){doPrint(T("Invoice #{n}",{n:inv.number}),a,a);};bt.appendChild(pr);
+  var e=h("button","sm",T("Edit")),d=h("button","sm danger",T("Delete"));
+  e.type=d.type="button";d.style.marginLeft="6px";
+  e.onclick=function(){edit(inv.number);};d.onclick=function(){del(inv.number);};
+  bt.appendChild(e);bt.appendChild(d);f.appendChild(bt);a.appendChild(f);
+  var ps=payments.filter(function(p){return p.invoiceId===inv.id;}).sort(function(x,y){return x.date<y.date?-1:1;});
+  if(ps.length)a.appendChild(payHistory(ps,false));
+  var sg=h("div","sigs");sg.appendChild(h("span","",T("Client signature")));sg.appendChild(h("span","",T("Seller signature")));a.appendChild(sg);
+  return a;
+}
+function matchInv(inv){
+  if(!invQ)return true;
+  var hay=[inv.client,inv.ebm||"","#"+inv.number,String(inv.number)].concat(inv.lines.map(function(l){return l.item;})).join("\n").toLowerCase();
+  return hay.indexOf(invQ)>-1;
+}
+function renderInvoices(){
+  var range=inRange(), list=range.filter(matchInv), box=$("invoices");box.innerHTML="";
+  list.slice().reverse().forEach(function(inv){box.appendChild(card(inv));});
+  $("noInv").hidden=range.length>0;
+  $("noMatch").hidden=!(range.length>0&&list.length===0);
+  $("recCount").textContent=T("({a} shown of {b})",{a:list.length,b:invoices.length});
+  var tt=0,pd=0,db=0,ou=0;
+  list.forEach(function(i){tt+=total(i);pd+=i.cash+i.momo+i.bank;db+=i.debt;ou+=balance(i);});
+  $("listSummary").textContent=list.length?T("{n} invoice(s) \u00b7 Total {t} \u00b7 Paid at sale {p} \u00b7 Debt {d} \u00b7 Outstanding {o}",{n:list.length,t:fmt(tt),p:fmt(pd),d:fmt(db),o:fmt(ou)}):"";
+  renderSummary(range);
+}
+function rangeText(){
+  var f=$("from").value,t=$("to").value;
+  return f&&f===t?f:(!f&&!t?T("All dates"):T("{a} to {b}",{a:f||T("the start"),b:t||T("the latest date")}));
+}
+function doPrint(title,scope,one){
+  $("phTitle").textContent=title;$("phDate").textContent=T("Printed on {d}",{d:new Date().toLocaleString()});
+  var opened=[];
+  if(scope)scope.querySelectorAll("details").forEach(function(x){if(!x.open){x.open=true;opened.push(x);}});
+  if(one)one.classList.add("pt");
+  document.body.classList.toggle("pone",!!one);
+  var fin=false,tm;
+  function done(){
+    if(fin)return;fin=true;clearTimeout(tm);window.removeEventListener("afterprint",done);
+    opened.forEach(function(x){x.open=false;});if(one)one.classList.remove("pt");document.body.classList.remove("pone");
+  }
+  window.addEventListener("afterprint",done);tm=setTimeout(done,120000);
+  window.print();
+}
+function printList(){
+  if(!$("invoices").children.length)return toast(T("Nothing to print."));
+  doPrint(T("Invoices for {range}",{range:rangeText()})+(invQ?" \u00b7 "+T("Search: {q}",{q:$("iSearch").value.trim()}):""),$("invoices"),null);
+}
+function renderLists(){
+  var items={},clients={},payers={};
+  invoices.forEach(function(r){
+    clients[r.client]=1;r.lines.forEach(function(l){items[l.item]=1;});
+    if(r.momoName)payers[r.momoName]=1;if(r.bankName)payers[r.bankName]=1;
+  });
+  payments.forEach(function(p){if(p.payerName)payers[p.payerName]=1;});
+  [["itemList",items],["clientList",clients],["payerList",payers]].forEach(function(p){
+    var dl=$(p[0]);dl.innerHTML="";
+    Object.keys(p[1]).sort().forEach(function(k){var o=document.createElement("option");o.value=k;dl.appendChild(o);});
+  });
+}
+function cardRow(arr){
+  var c=h("div","cards");
+  arr.forEach(function(x){var d=h("div","card "+(x[2]||""));d.appendChild(h("b","",x[1]));d.appendChild(h("span","",x[0]));c.appendChild(d);});
+  return c;
+}
+function renderSummary(list){
+  var f=$("from").value,tt=$("to").value;
+  var t={cash:0,momo:0,bank:0,debt:0,sales:0,repaid:0}, payers={};
+  function addPayer(m,n,amt){if(amt<=0)return;var nm=n||T("(no name recorded)"),k=m+"|"+nm.toLowerCase();if(!payers[k])payers[k]={method:m,name:nm,amt:0};payers[k].amt+=amt;}
+  list.forEach(function(r){
+    t.cash+=r.cash;t.momo+=r.momo;t.bank+=r.bank;t.debt+=r.debt;t.sales+=total(r);
+    addPayer("MoMo",r.momoName,r.momo);addPayer("Bank",r.bankName,r.bank);
+  });
+  payments.forEach(function(p){
+    if((f&&p.date<f)||(tt&&p.date>tt)||t[p.method]===undefined)return;
+    t[p.method]+=p.amount;t.repaid+=p.amount;
+    if(p.method==="momo")addPayer("MoMo",p.payerName,p.amount);
+    if(p.method==="bank")addPayer("Bank",p.payerName,p.amount);
+  });
+  var box=$("collected");box.innerHTML="";
+  box.appendChild(cardRow([[T("Cash"),fmt(t.cash),""],["MoMo",fmt(t.momo),""],[T("Bank"),fmt(t.bank),""],[T("New credit given (debt)"),fmt(t.debt),"debt"],[T("Credit repaid"),fmt(t.repaid),""],[T("Total collected (cash + MoMo + bank)"),fmt(t.cash+t.momo+t.bank),"key"],[T("Total sales"),fmt(t.sales),""]]));
+  box.appendChild(h("div","sub",T("Collected includes credit repayments received in this date range.")));
+  var keys=Object.keys(payers).sort();
+  if(keys.length){
+    box.appendChild(h("h3","",T("MoMo and bank payments by payer")));
+    box.appendChild(table(["METHOD","PAYER NAME","AMOUNT:n"],keys.map(function(k){var p=payers[k];return [T(p.method),p.name,fmt(p.amt)];})));
+  }
+}
+function renderCreditOverview(){
+  var cs=summarize(),given=0,rep=0;cs.forEach(function(c){given+=c.given;rep+=c.repaid;});
+  var rate=given?Math.round(rep*1000/given)/10:0, box=$("creditOv");box.innerHTML="";
+  box.appendChild(cardRow([[T("Credit collection rate"),rate+"%","key"],[T("Credit given"),fmt(given),""],[T("Repaid"),fmt(rep),""],[T("Outstanding credit"),fmt(given-rep),"debt"]]));
+  var m=h("div","meter"),i=h("i");i.style.width=Math.min(100,rate)+"%";m.appendChild(i);box.appendChild(m);
+  var top=cs.filter(function(c){return c.out>0;}).slice(0,5);
+  if(top.length){box.appendChild(h("h3","",T("Top debtors (highest amount owed)")));
+    box.appendChild(table(["CLIENT","OUTSTANDING:nt"],top.map(function(c){return [c.name,fmt(c.out)];})));}
+}
+function renderAll(){
+  renderLists();renderInvoices();renderBrand();renderDashboard();renderCredit();renderOverdue();renderCreditOverview();
+  if(!editingNumber)$("number").value=nextNumber();
+  if(lastReport.length)generate();
+}
+function renderBrand(){
+  $("brandName").textContent=biz();$("phName").textContent=biz();
+  $("phLine").textContent=[settings.owner,settings.phone,settings.location].filter(Boolean).join(" \u00b7 ");
+}
+function fillSettings(){
+  $("sBiz").value=settings.business;$("sOwner").value=settings.owner;$("sPhone").value=settings.phone;
+  $("sLoc").value=settings.location;$("sMax").value=settings.maxCredit;$("sDays").value=settings.days;
+}
+function saveSettings(){
+  applySettings({business:$("sBiz").value,owner:$("sOwner").value,phone:$("sPhone").value,location:$("sLoc").value,maxCredit:$("sMax").value,days:$("sDays").value});
+  if(!persistSettings())return;fillSettings();renderAll();toast(T("Settings saved."));
+}
+function toast(t){var e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true;},3800);}
+function openDlg(d){if(d.showModal)d.showModal();else d.setAttribute("open","");}
+function closeDlg(d){if(d.close)d.close();else d.removeAttribute("open");}
+
+function openPay(t){
+  var info,bal;
+  if(t.invoiceId){
+    var inv=invoices.find(function(i){return i.id===t.invoiceId;});if(!inv)return;
+    bal=balance(inv);info=T("Invoice #{n} \u00b7 {client} \u00b7 balance {x}",{n:inv.number,client:inv.client,x:fmt(bal)});
+  }else{
+    var c=summarize().find(function(x){return x.key===t.clientKey;});if(!c)return;
+    bal=c.out;info=T("Paying: {client} \u00b7 outstanding {x}",{client:c.name,x:fmt(bal)});
+  }
+  payTarget={t:t,bal:bal};
+  $("payInfo").textContent=info;$("payAmt").value=bal;$("payMethod").value="cash";$("payName").value="";
+  $("payDate").value=today();$("payErr").textContent="";openDlg($("payDlg"));$("payAmt").focus();
+}
+function savePay(){
+  var amt=int($("payAmt").value),m=$("payMethod").value,nm=$("payName").value.trim(),dt=$("payDate").value,e=$("payErr");
+  if(!payTarget)return;
+  if(amt<1){e.textContent=T("Enter a payment amount of 1 or more.");return;}
+  if(amt>payTarget.bal){e.textContent=T("The amount is more than the balance of {x}.",{x:fmt(payTarget.bal)});return;}
+  if(m!=="cash"&&!nm){e.textContent=T("Enter the name of the person who paid.");return;}
+  if(!DATE_RE.test(dt)){e.textContent=T("Choose the payment date.");return;}
+  var list=payTarget.t.invoiceId
+    ?invoices.filter(function(i){return i.id===payTarget.t.invoiceId;})
+    :invoices.filter(function(i){return key(i.client)===payTarget.t.clientKey&&balance(i)>0;}).sort(function(a,b){var x=a.due||"9999",y=b.due||"9999";return x<y?-1:(x>y?1:a.number-b.number);});
+  var left=amt;
+  list.forEach(function(inv){                      // oldest due date is settled first
+    var b=balance(inv);if(left<=0||b<=0)return;var x=Math.min(b,left);
+    payments.push({id:genId(),invoiceId:inv.id,date:dt,method:m,amount:x,payerName:m==="cash"?"":nm});left-=x;
+  });
+  if(!persist())return;
+  closeDlg($("payDlg"));renderAll();
+  toast(T("Payment saved: {x} from {client}.",{x:fmt(amt),client:list.length?list[0].client:""}));
+}
+function delPay(id){
+  var p=payments.find(function(x){return x.id===id;});if(!p)return;
+  if(!confirm(T("Delete this payment of {x}? This cannot be undone.",{x:fmt(p.amount)})))return;
+  payments=payments.filter(function(x){return x.id!==id;});persist();renderAll();toast(T("Payment deleted."));
+}
+function openClient(k){
+  var c=clients[k];
+  if(!c){var s0=summarize().find(function(x){return x.key===k;});c=clients[k]={name:s0?s0.name:k,phone:"",ref:"",location:"",notes:"",priority:"normal"};}
+  editClientKey=k;$("cName").value=c.name;$("cPhone").value=c.phone||"";$("cRef").value=c.ref||"";
+  $("cLoc").value=c.location||"";$("cNotes").value=c.notes||"";$("cPrio").value=c.priority||"normal";openDlg($("clientDlg"));
+}
+function saveClient(){
+  var c=clients[editClientKey];if(!c)return;
+  c.phone=$("cPhone").value.trim();c.ref=$("cRef").value.trim();c.location=$("cLoc").value.trim();c.notes=$("cNotes").value.trim();
+  c.priority=["normal","high","trusted"].indexOf($("cPrio").value)>-1?$("cPrio").value:"normal";
+  persist();closeDlg($("clientDlg"));renderAll();toast(T("Client saved."));
+}
+
+/* WhatsApp: the customer message is always in Kinyarwanda */
+function waPhone(p){var d=String(p||"").replace(/\D/g,"");if(d.length===10&&d.charAt(0)==="0")d="250"+d.slice(1);else if(d.length===9)d="250"+d;return d;}
+function openWa(phone,msg){
+  var n=waPhone(phone);if(!n)return toast(T("This client has no phone number. Add one with Edit client."));
+  window.open("https://wa.me/"+n+"?text="+encodeURIComponent(msg),"_blank","noopener");
+}
+function remindMsg(name,amount,due){return "Muraho neza "+name+", turakwibutsa ko ufite ideni rya "+fmt(amount)+" RWF kuri "+biz()+(due?", ryagombaga kwishyurwa ku wa "+due:"")+". Dusabye ko urishyura vuba bishoboka. Murakoze cyane.";}
+function thanksMsg(name){return "Muraho neza "+name+", murakoze kwishyura ideni ryawe ryose kuri "+biz()+". Turabashimira ubufatanye bwawe. Murakaza neza igihe cyose.";}
+
+function renderDashboard(){
+  var cs=summarize(),td=today(),out=0,od=0,owing=0,odN=0;
+  cs.forEach(function(c){out+=c.out;od+=c.overdue;if(c.out>0)owing++;if(c.overdue>0)odN++;});
+  var sales=0,coll=0;
+  invoices.forEach(function(i){if(i.date===td){sales+=total(i);coll+=i.cash+i.momo+i.bank;}});
+  payments.forEach(function(p){if(p.date===td)coll+=p.amount;});
+  var box=$("dashCards");box.innerHTML="";
+  box.appendChild(cardRow([[T("Outstanding credit"),fmt(out),"key"],[T("Clients owing"),owing,""],[T("Overdue amount")+" ("+odN+")",fmt(od),"debt"],[T("Sales today"),fmt(sales),""],[T("Collected today"),fmt(coll),""]]));
+  var soon=invoices.filter(function(i){return balance(i)>0&&i.due&&i.due>=td&&i.due<=addDays(td,7);}).sort(function(a,b){return a.due<b.due?-1:1;});
+  var d=$("dashDue");d.innerHTML="";
+  if(!soon.length)d.appendChild(h("div","empty",T("Nothing is due in the next 7 days.")));
+  else d.appendChild(table(["CLIENT","INVOICE","DUE","BALANCE:nt"],soon.map(function(i){return [i.client,"#"+i.number,i.due,fmt(balance(i))];})));
+  var rc=invoices.slice().sort(function(a,b){return a.date===b.date?b.number-a.number:(a.date<b.date?1:-1);}).slice(0,5);
+  var r=$("dashRecent");r.innerHTML="";
+  if(!rc.length)r.appendChild(h("div","empty",T("No invoices yet.")));
+  else r.appendChild(table(["INVOICE","DATE","CLIENT","TOTAL:nt","STATUS"],rc.map(function(i){return ["#"+i.number,i.date,i.client,fmt(total(i)),T(status(i))];})));
+}
+
+function clientMatches(c){
+  if(c.given<=0)return false;
+  if(CQ&&c.name.toLowerCase().indexOf(CQ)<0)return false;
+  var pr=(clients[c.key]||{}).priority;
+  if(CF==="unpaid")return c.out>0&&c.repaid===0;
+  if(CF==="partial")return c.out>0&&c.repaid>0;
+  if(CF==="paid")return c.out===0;
+  if(CF==="overdue")return c.overdue>0;
+  if(CF==="trusted")return pr==="trusted";
+  return true;
+}
+function clientCard(c){
+  var info=clients[c.key]||{}, a=h("article","inv"), head=h("div","ihead"), l=h("div"), r=h("div","right");
+  l.appendChild(h("div","cl",c.name));
+  l.appendChild(h("div","meta",[info.phone||T("no phone"),info.location,info.ref].filter(Boolean).join(" \u00b7 ")));
+  if(info.notes)l.appendChild(h("div","meta",info.notes));
+  var pills=h("div");
+  if(info.priority==="trusted")pills.appendChild(h("span","pill paid",T("Trusted")));
+  if(info.priority==="high"){var hp=h("span","pill partial",T("High priority"));pills.appendChild(hp);}
+  if(c.overdue>0){var o=h("span","pill overdue",T("Overdue"));o.style.marginLeft="6px";pills.appendChild(o);}
+  l.appendChild(pills);
+  r.appendChild(h("div","grand",T("Outstanding")+" "+fmt(c.out)));
+  r.appendChild(h("div","meta",T("Credit given")+" "+fmt(c.given)+" \u00b7 "+T("Repaid")+" "+fmt(c.repaid)));
+  if(c.out>0&&c.nextDue)r.appendChild(h("div","meta",T("Due: {d}",{d:c.nextDue})));
+  head.appendChild(l);head.appendChild(r);a.appendChild(head);
+  var invs=c.invs.slice().sort(function(x,y){return x.number-y.number;});
+  a.appendChild(table(["INVOICE","DATE","DUE","DEBT:n","REPAID:n","BALANCE:nt"],invs.map(function(i){var b=balance(i);return ["#"+i.number,i.date,i.due||"-",fmt(i.debt),fmt(i.debt-b),fmt(b)];})));
+  var ids={};invs.forEach(function(i){ids[i.id]=1;});
+  var ps=payments.filter(function(p){return ids[p.invoiceId];}).sort(function(x,y){return x.date<y.date?-1:1;});
+  if(ps.length)a.appendChild(payHistory(ps,true));
+  var bt=h("div","bar");
+  function btn(txt,cls,fn){var b=h("button","sm "+cls,txt);b.type="button";b.onclick=fn;bt.appendChild(b);}
+  if(c.out>0){btn(T("Record payment"),"primary",function(){openPay({clientKey:c.key});});
+    btn(T("WhatsApp reminder"),"",function(){openWa(info.phone,remindMsg(c.name,c.out,c.nextDue));});}
+  else btn(T("Send thanks"),"",function(){openWa(info.phone,thanksMsg(c.name));});
+  btn(T("Print statement"),"",function(){doPrint(T("Client statement: {c}",{c:c.name}),a,a);});
+  btn(T("Edit client"),"",function(){openClient(c.key);});
+  a.appendChild(bt);return a;
+}
+function renderCredit(){
+  document.querySelectorAll("#cFilters .fbtn").forEach(function(b){b.classList.toggle("on",b.dataset.f===CF);});
+  var list=summarize().filter(clientMatches), box=$("creditList");box.innerHTML="";
+  if(!list.length){box.appendChild(h("div","empty",T("No clients match.")));return;}
+  list.forEach(function(c){box.appendChild(clientCard(c));});
+}
+function renderOverdue(){
+  var list=summarize().filter(function(c){return c.overdue>0;}).sort(function(a,b){return a.oldest<b.oldest?-1:1;}), box=$("overdueList"), td=today();
+  var bd=$("odBadge");bd.textContent=list.length;bd.hidden=!list.length;
+  box.innerHTML="";
+  if(!list.length){box.appendChild(h("div","empty",T("No overdue payments.")));return;}
+  box.appendChild(table(["CLIENT","PHONE","DUE","DAYS LATE:n","OVERDUE AMOUNT:nt",""],list.map(function(c){
+    var info=clients[c.key]||{}, cell=h("div");
+    var p=h("button","sm primary",T("Record payment"));p.type="button";p.onclick=function(){openPay({clientKey:c.key});};
+    var w=h("button","sm","WhatsApp");w.type="button";w.style.marginLeft="6px";w.onclick=function(){openWa(info.phone,remindMsg(c.name,c.out,c.oldest));};
+    cell.appendChild(p);cell.appendChild(w);
+    return [c.name,info.phone||T("no phone"),c.oldest,T("{n} day(s)",{n:daysBetween(c.oldest,td)}),fmt(c.overdue),cell];
+  })));
+}
+function liveClient(){
+  var k=key($("client").value),c=clients[k];
+  if(c&&c.phone&&!$("phone").value)$("phone").value=c.phone;
+  var o=k?clientOut(k,null):{overdue:0};
+  if(o.overdue>0&&!editingNumber){setMsg(T("Warning: {client} has overdue debt of {x}. Do not give more goods on credit until it is cleared.",{client:$("client").value.trim(),x:fmt(o.overdue)}),true);warnShown=true;}
+  else if(warnShown){setMsg("");warnShown=false;}
+}
+function exportCredit(){
+  var rows=[["INVOICE","DATE","CLIENT_NAME","PHONE","DUE_DATE","TOTAL","PAID_AT_SALE","DEBT","REPAID_LATER","BALANCE","STATUS","EBM_RECEIPT"]];
+  invoices.slice().sort(function(a,b){return a.number-b.number;}).forEach(function(i){
+    if(i.debt<=0)return;var b=balance(i);
+    rows.push([i.number,i.date,i.client,(clients[key(i.client)]||{}).phone||"",i.due||"",total(i),i.cash+i.momo+i.bank,i.debt,i.debt-b,b,status(i),i.ebm||""]);
+  });
+  if(rows.length<2)return toast(T("There is no credit to export yet."));
+  download("credit-book-"+today()+".csv",rows);
+}
+/* ---------- payment allocation (invoice -> item lines) ---------- */
+function alloc(amount,w){       // split an integer in proportion to weights, sum stays exact
+  var T=w.reduce(function(a,b){return a+b;},0);if(!T)return w.map(function(){return 0;});
+  var base=w.map(function(x){return Math.floor(amount*x/T);});
+  var rem=amount-base.reduce(function(a,b){return a+b;},0);
+  w.map(function(x,i){return {i:i,f:(amount*x)%T};}).sort(function(p,q){return q.f-p.f;})
+    .slice(0,rem).forEach(function(o){base[o.i]++;});
+  return base;
+}
+function splitLines(inv){       // one row per item; each row balances: total = cash+momo+debt+bank
+  var w=inv.lines.map(function(l){return l.qty*l.price;});
+  var paidShare=alloc(inv.cash+inv.momo+inv.bank,w);
+  var pool={cash:inv.cash,momo:inv.momo,bank:inv.bank};
+  return inv.lines.map(function(l,i){
+    var o={item:l.item,qty:l.qty,price:l.price,total:w[i],cash:0,momo:0,bank:0,debt:w[i]-paidShare[i]}, need=paidShare[i];
+    ["cash","momo","bank"].forEach(function(k){var x=Math.min(need,pool[k]);o[k]=x;pool[k]-=x;need-=x;});
+    return o;
+  });
+}
+
+/* ---------- EOD aggregation (map -> reduce) ---------- */
+function aggregate(list){
+  var map={},order=[];
+  list.forEach(function(inv){
+    splitLines(inv).forEach(function(l){                           // map: emit (item, qty, paid)
+      if(!map[l.item]){map[l.item]={qty:0,paid:0};order.push(l.item);}
+      map[l.item].qty+=l.qty;                                      // reduce: SUM(quantity)
+      map[l.item].paid+=l.cash+l.momo+l.bank;                      // reduce: SUM(cash+momo+bank), debt excluded
+    });
+  });
+  return order.map(function(k,i){return {number:i+1,item:k,qty:map[k].qty,paid:map[k].paid};});
+}
+function generate(){
+  var rep=aggregate(inRange()), box=$("report");box.innerHTML="";lastReport=rep;
+  if(!rep.length){box.appendChild(h("div","empty",T("No sales found in the selected date range.")));return;}
+  var sq=0,sp=0;rep.forEach(function(r){sq+=r.qty;sp+=r.paid;});
+  box.appendChild(h("div","sub",T("End-of-day report for {from} to {to}. Each invoice's payments are shared across its items in proportion to item totals.",{from:$("from").value||T("the start"),to:$("to").value||T("the latest date")})));
+  var w=table(["NUMBER","ITEM","QUANTITY_SOLD:n","TOTAL PAID:n"],rep.map(function(r){return [r.number,r.item,r.qty,r.paid];}),["",T("Grand total"),sq,sp]);
+  w.style.marginTop="8px";box.appendChild(w);
+}
+
+/* ---------- CSV ---------- */
+function cell(v){
+  var s=String(v);if(typeof v==="string"&&/^[=+\-@\t\r]/.test(s))s="'"+s;
+  return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function download(name,rows){
+  var csv="\uFEFF"+rows.map(function(r){return r.map(cell).join(",");}).join("\r\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+}
+function exportRaw(){
+  if(!invoices.length)return fail(T("There are no invoices to export yet."));
+  var rows=[["NUMBER","DATE","CLIENT_NAME","DUE_DATE","STATUS","ITEM","QUANTITY","UNIT_PRICE","TOTAL","CASH","MOMO","DEBT","BANK","MOMO_PAYER_NAME","BANK_PAYER_NAME"]];
+  invoices.slice().sort(function(a,b){return a.number-b.number;}).forEach(function(inv){
+    splitLines(inv).forEach(function(l){
+      rows.push([inv.number,inv.date,inv.client,inv.due||"",status(inv),l.item,l.qty,l.price,l.total,l.cash,l.momo,l.debt,l.bank,inv.momoName||"",inv.bankName||""]);
+    });
+  });
+  download("raw-sales-"+today()+".csv",rows);setMsg(T("Raw data exported (one row per item, NUMBER is the invoice number)."));
+}
+function exportEod(){
+  var rep=aggregate(inRange());lastReport=rep;
+  if(!rep.length)return fail(T("No sales in this date range to export."));
+  var rows=[["NUMBER","ITEM","QUANTITY_SOLD","TOTAL PAID"]];
+  rep.forEach(function(r){rows.push([r.number,r.item,r.qty,r.paid]);});
+  download("eod-report-"+today()+".csv",rows);setMsg(T("EOD report exported."));
+}
+
+/* ---------- backup + import ---------- */
+function bmsg(t,err){var m=$("bmsg");m.textContent=t||"";m.className=err?"err":"";return false;}
+function updateLastBackup(){
+  var v=null;try{v=localStorage.getItem(LASTB);}catch(e){}
+  $("lastBackup").textContent=v?T("Last backup: {d}",{d:new Date(v).toLocaleString()}):T("No backup has been exported yet.");
+}
+function backup(){
+  if(!invoices.length)return bmsg(T("Nothing to back up yet."),true);
+  var data={app:"salesTracker",version:3,exported:new Date().toISOString(),invoices:invoices,payments:payments,clients:clients,settings:settings};
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  a.download="sales-backup-"+today()+".json";document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  try{localStorage.setItem(LASTB,new Date().toISOString());}catch(e){}
+  updateLastBackup();bmsg(T("Backup file saved with {n} invoice(s).",{n:invoices.length}));
+}
+var DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+function clean(x){            // validate + sanitise one imported invoice; null if unusable
+  try{
+    if(!x||typeof x!=="object"||!DATE_RE.test(String(x.date||""))||!String(x.client||"").trim()||!Array.isArray(x.lines)||!x.lines.length)return null;
+    var lines=[];
+    for(var i=0;i<x.lines.length;i++){
+      var l=x.lines[i]||{},item=normItem(l.item||""),q=int(l.qty),p=int(l.price);
+      if(!item||q<1||p<0)return null;lines.push({item:item,qty:q,price:p});
+    }
+    var inv={id:/^[\w-]{4,40}$/.test(String(x.id||""))?String(x.id):genId(),number:int(x.number),date:String(x.date),client:String(x.client).trim(),
+      due:DATE_RE.test(String(x.due||""))?String(x.due):"",ebm:String(x.ebm||"").trim(),lines:lines,
+      cash:int(x.cash),momo:int(x.momo),bank:int(x.bank),debt:int(x.debt),momoName:String(x.momoName||"").trim(),bankName:String(x.bankName||"").trim()};
+    if([inv.cash,inv.momo,inv.bank,inv.debt].some(function(v){return v<0;}))return null;
+    if(total(inv)!==inv.cash+inv.momo+inv.bank+inv.debt)return null;
+    inv.due=inv.debt>0?(inv.due||addDays(inv.date,dueDays())):"";
+    return inv;
+  }catch(e){return null;}
+}
+function cleanPay(x){
+  if(!x||typeof x!=="object")return null;
+  var m=String(x.method||""),a=int(x.amount),d=String(x.date||""),iid=String(x.invoiceId||"");
+  if(["cash","momo","bank"].indexOf(m)<0||a<1||!DATE_RE.test(d)||!iid)return null;
+  return {id:/^[\w-]{4,40}$/.test(String(x.id||""))?String(x.id):genId(),invoiceId:iid,date:d,method:m,amount:a,payerName:String(x.payerName||"").trim()};
+}
+function cleanClient(x){
+  if(!x||typeof x!=="object"||!String(x.name||"").trim())return null;
+  var p=String(x.priority||"normal");
+  return {name:String(x.name).trim(),phone:String(x.phone||"").trim(),ref:String(x.ref||"").trim(),location:String(x.location||"").trim(),notes:String(x.notes||"").trim(),priority:["normal","high","trusted"].indexOf(p)>-1?p:"normal"};
+}
+function psig(p){return [p.invoiceId,p.date,p.method,p.amount,p.payerName].join("|");}
+function sig(i){return JSON.stringify([i.date,i.client.toLowerCase(),i.lines,i.cash,i.momo,i.bank,i.debt]);}
+function importFile(f){
+  if(!f)return;
+  var bad=function(){return bmsg(T("This file is not a valid backup."),true);};
+  if(f.size>20*1024*1024)return bad();
+  var r=new FileReader();r.onerror=bad;
+  r.onload=function(){
+    var data;try{data=JSON.parse(String(r.result).replace(/^\uFEFF/,""));}catch(e){return bad();}
+    var obj=data&&typeof data==="object"&&!Array.isArray(data);
+    var arr=Array.isArray(data)?data:(obj&&Array.isArray(data.invoices)?data.invoices:null);
+    if(!arr)return bad();
+    var good=[],skipBad=0;
+    arr.forEach(function(x){var c=clean(x);if(c)good.push(c);else skipBad++;});
+    if(!good.length)return bmsg(T("No valid invoices found in this file."),true);
+    var inPay=obj&&Array.isArray(data.payments)?data.payments:[];
+    var inCli=obj&&data.clients&&typeof data.clients==="object"&&!Array.isArray(data.clients)?data.clients:{};
+    var inSet=obj&&data.settings&&typeof data.settings==="object"?data.settings:null;
+    if($("impMode").value==="replace"){
+      if(!confirm(T("Replace all current data with {n} invoice(s) from this file? Export a backup of your current data first if you may need it.",{n:good.length})))return;
+      var ids={},used={},mx=0;invoices=[];
+      good.forEach(function(c){
+        if(c.number<1||used[c.number])c.number=Math.max(mx,c.number)+1;
+        used[c.number]=1;mx=Math.max(mx,c.number);
+        if(ids[c.id])c.id=genId();ids[c.id]=1;invoices.push(c);
+      });
+      payments=[];inPay.forEach(function(x){var p=cleanPay(x);if(p&&ids[p.invoiceId])payments.push(p);});
+      clients={};Object.keys(inCli).forEach(function(k){var c=cleanClient(inCli[k]);if(c)clients[key(c.name)]=c;});
+      if(inSet){applySettings(inSet);persistSettings();}
+      if(!persist())return;
+      resetForm();renderAll();fillSettings();
+      bmsg(T("Imported {n} invoice(s), replacing the previous data.",{n:good.length})+(skipBad?" ("+skipBad+" x invalid)":""));
+    }else{
+      var bySig={},haveId={},idMap={},added=0,dup=0;
+      invoices.forEach(function(i){bySig[sig(i)]=i;haveId[i.id]=1;});
+      good.forEach(function(c){
+        var ex=bySig[sig(c)];
+        if(ex){idMap[c.id]=ex.id;dup++;return;}
+        var oldId=c.id;if(haveId[c.id])c.id=genId();haveId[c.id]=1;idMap[oldId]=c.id;
+        c.number=nextNumber();invoices.push(c);bySig[sig(c)]=c;added++;
+      });
+      var ps={};payments.forEach(function(p){ps[psig(p)]=1;});
+      inPay.forEach(function(x){
+        var p=cleanPay(x);if(!p)return;var nid=idMap[p.invoiceId];if(!nid)return;
+        p.invoiceId=nid;if(ps[psig(p)])return;
+        if(payments.some(function(q){return q.id===p.id;}))p.id=genId();
+        ps[psig(p)]=1;payments.push(p);
+      });
+      Object.keys(inCli).forEach(function(k){
+        var c=cleanClient(inCli[k]);if(!c)return;var kk=key(c.name),cur=clients[kk];
+        if(!cur)clients[kk]=c;else["phone","ref","location","notes"].forEach(function(f){if(!cur[f]&&c[f])cur[f]=c[f];});
+      });
+      if(!persist())return;
+      renderAll();
+      bmsg(T("Import finished: {a} added, {d} duplicate(s) skipped, {b} invalid skipped.",{a:added,d:dup,b:skipBad}));
+    }
+  };
+  r.readAsText(f);
+}
+/* ---------- pages (hash router) ---------- */
+var ROUTES={
+  "dashboard":["Dashboard","Overview of credit, sales and what is due soon."],
+  "new":["New invoice","Record a sale: one invoice per client, with as many items as they buy."],
+  "invoices":["Invoices","Every invoice in the selected date range."],
+  "credit":["Credit book","Clients, credit given, repayments and reminders."],
+  "overdue":["Overdue","Clients who passed their payment due date."],
+  "reports":["Reports","Collections and the end-of-day report for the selected date range."],
+  "settings":["Settings","Business details, backup and restore."]
+}, CUR="dashboard";
+function showTitles(){$("pageTitle").textContent=T(ROUTES[CUR][0]);$("pageSub").textContent=T(ROUTES[CUR][1]);}
+function route(){
+  var r=location.hash.replace(/^#\/?/,"")||"dashboard";if(r==="backup")r="settings";if(!ROUTES[r])r="dashboard";CUR=r;
+  document.querySelectorAll(".view").forEach(function(v){v.hidden=v.id!=="view-"+r;});
+  document.querySelectorAll("#nav a").forEach(function(a){
+    var on=a.dataset.route===r;a.classList.toggle("on",on);
+    if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+  });
+  $("filterbar").hidden=!(r==="invoices"||r==="reports");
+  if(r==="settings")fillSettings();
+  showTitles();window.scrollTo(0,0);
+}
+function go(r){if(location.hash!=="#/"+r)location.hash="#/"+r;route();}
+
+/* ---------- language ---------- */
+function tagStatic(){         // remember the English text of static elements so they can be re-translated
+  var skip={formTitle:1,saveBtn:1,brandName:1,phName:1};
+  document.querySelectorAll("body *").forEach(function(e){
+    if(e.children.length||skip[e.id]||e.tagName==="SCRIPT")return;
+    var x=e.textContent.trim();if(x&&RW[x])e.dataset.i18n=x;
+  });
+}
+function applyLang(){
+  document.documentElement.lang=LANG;document.title=T("Daily Sales Tracker");
+  document.querySelectorAll("[data-i18n]").forEach(function(e){e.textContent=T(e.dataset.i18n);});
+  showTitles();setFormMode();renderDraft();renderAll();updateLastBackup();setMsg("");bmsg("");
+}
+
+/* ---------- theme ---------- */
+function applyTheme(t){document.documentElement.setAttribute("data-theme",t);}
+function initTheme(){var t=null;try{t=localStorage.getItem(THEME);}catch(e){}applyTheme(t||"dark");}
+$("themeBtn").onclick=function(){
+  var t=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
+  applyTheme(t);try{localStorage.setItem(THEME,t);}catch(e){}
+};
+
+/* ---------- wiring ---------- */
+["qty","price","cash","momo","debt","bank","date"].forEach(function(id){$(id).addEventListener("input",refresh);});
+["item","qty","price"].forEach(function(id){$(id).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();addLine();}});});
+$("addBtn").onclick=addLine;
+$("saveBtn").onclick=save;
+$("cancelBtn").onclick=function(){resetForm();setMsg(T("Edit cancelled."));};
+$("fillCash").onclick=function(){fillRest("cash");};
+$("fillDebt").onclick=function(){fillRest("debt");};
+$("genBtn").onclick=generate;
+$("expEod").onclick=exportEod;
+$("expRaw").onclick=exportRaw;
+$("from").onchange=$("to").onchange=function(){renderInvoices();if(lastReport.length)generate();};
+$("todayBtn").onclick=function(){$("from").value=$("to").value=today();renderInvoices();generate();};
+$("allBtn").onclick=function(){$("from").value=$("to").value="";renderInvoices();generate();};
+$("expBackup").onclick=backup;
+$("impBtn").onclick=function(){$("impFile").click();};
+$("impFile").onchange=function(e){importFile(e.target.files[0]);e.target.value="";};
+$("lang").onchange=function(){LANG=$("lang").value==="rw"?"rw":"en";try{localStorage.setItem(LANGK,LANG);}catch(e){}applyLang();};
+$("clearBtn").onclick=function(){
+  if(!invoices.length&&!payments.length)return fail(T("Nothing to delete."));
+  if(!confirm(T("Delete ALL {n} invoices, with their payments and clients? Export a backup first if you need a copy.",{n:invoices.length})))return;
+  invoices=[];payments=[];clients={};persist();lastReport=[];$("report").innerHTML="";resetForm();renderAll();toast(T("All data deleted."));
+};
+$("client").addEventListener("input",liveClient);$("client").addEventListener("change",liveClient);
+document.querySelectorAll("#cFilters .fbtn").forEach(function(b){b.onclick=function(){CF=b.dataset.f;renderCredit();};});
+$("cSearch").addEventListener("input",function(){CQ=$("cSearch").value.trim().toLowerCase();renderCredit();});
+document.querySelectorAll(".printBtn").forEach(function(b){b.onclick=function(){doPrint(CUR==="credit"?T("Credit book"):T("Reports")+": "+rangeText(),null,null);};});
+$("printList").onclick=printList;
+$("iSearch").addEventListener("input",function(){invQ=$("iSearch").value.trim().toLowerCase();renderInvoices();});
+$("expCredit").onclick=exportCredit;
+$("paySave").onclick=savePay;$("payCancel").onclick=function(){closeDlg($("payDlg"));};
+$("cSave").onclick=saveClient;$("cCancel").onclick=function(){closeDlg($("clientDlg"));};
+$("sSave").onclick=saveSettings;
+
+initTheme();load();
+$("date").value=today();$("from").value=$("to").value=today();
+tagStatic();
+try{LANG=localStorage.getItem(LANGK)==="rw"?"rw":"en";}catch(e){}
+$("lang").value=LANG;
+resetForm();applyLang();
+window.addEventListener("hashchange",route);route();
+})();
+</script>
+</body>
+</html>
